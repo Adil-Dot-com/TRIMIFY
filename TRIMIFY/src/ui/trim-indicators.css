@@ -1,0 +1,20 @@
+/* Saved preference indicator, independent of playback or Smart Trim state. */
+.trimify-button[data-trimify-saved="global"],
+.trimify-button[data-trimify-saved="playlist"] {
+    color: #1ed760;
+    position: relative;
+}
+.trimify-button[data-trimify-saved="global"]::after,
+.trimify-button[data-trimify-saved="playlist"]::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid #1ed760;
+    background: #121212;
+    pointer-events: none;
+}
+.trimify-button[data-trimify-saved="playlist"]::after { background: #1ed760; }

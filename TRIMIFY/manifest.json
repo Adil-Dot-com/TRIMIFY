@@ -1,0 +1,59 @@
+{
+  "manifest_version": 3,
+  "name": "Trimify",
+  "version": "0.0.12",
+  "description": "Personalize your Spotify listening experience.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://accounts.spotify.com/*",
+    "https://api.spotify.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "action": {
+    "default_title": "Trimify",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*"
+      ],
+      "js": [
+        "src/content/spotify-dom.js",
+        "src/storage/storage-manager.js",
+        "src/core/trim-editor-utils.js",
+        "src/ui/trim-editor.js",
+        "src/ui/trim-button.js",
+        "src/content/observer.js",
+        "src/core/trim-library.js",
+        "src/ui/trim-indicators.js",
+        "src/content/content.js",
+        "src/content/playback-monitor.js"
+      ],
+      "css": [
+        "src/ui/styles.css",
+        "src/ui/trim-indicators.css",
+        "src/ui/trim-studio.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  }
+}

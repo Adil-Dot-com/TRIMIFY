@@ -1,0 +1,16 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+require("../src/core/trim-resolver.js");
+const resolver = Trimify.Resolver;
+const track = { trackId: "a", playlistId: "p", durationMs: 180000 };
+const globalTrim = { startMs: 30000, endMs: 90000 };
+const playlistTrim = { startMs: 60000, endMs: 120000 };
+const storage = (trims) => ({ async getTrim(track, scope) { return trims[scope] || null; } });
+test("playlist overrides global", async () => assert.deepEqual(await resolver.resolve(track, { storage: storage({ global: globalTrim, playlist: playlistTrim }) }), { ...playlistTrim, scope: "playlist" }));
+test("global fallback", async () => assert.deepEqual(await resolver.resolve(track, { storage: storage({ global: globalTrim }) }), { ...globalTrim, scope: "global" }));
+test("unknown context uses global", async () => assert.equal((await resolver.resolve({ ...track, playlistId: null }, { storage: storage({ global: globalTrim, playlist: playlistTrim }) })).scope, "global"));
+test("no trim plays full song", async () => assert.equal(await resolver.resolve(track, { storage: storage({}) }), null));
+test("disabled avoids storage reads", async () => assert.equal(await resolver.resolve(track, { enabled: false, storage: { getTrim() { throw Error("unexpected read"); } } }), null));
+test("invalid playlist trim falls back to global", async () => assert.equal((await resolver.resolve(track, { storage: storage({ playlist: { startMs: 0, endMs: 999999 }, global: globalTrim }) })).scope, "global"));
+test("rejects invalid bounds", () => { for (const trim of [{startMs:-1,endMs:10},{startMs:10,endMs:10},{startMs:10,endMs:9},{startMs:0,endMs:180001},{startMs:0.5,endMs:10}]) assert.equal(resolver.isValid(trim, 180000), false); });

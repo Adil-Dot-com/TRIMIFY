@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trimify | Playback Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101310;color:#eee;font:16px system-ui,sans-serif}main{max-width:760px;margin:42px auto;padding:24px}section{background:#1e241f;border:1px solid #394339;border-radius:16px;padding:24px;margin:18px 0}h1{font-size:34px;margin:0;color:#1ed760}h2{margin:0 0 12px}p{line-height:1.5;color:#c5cec5}label{display:block;margin:12px 0}select,button{font:inherit;border-radius:8px;padding:10px 14px;border:1px solid #546354;background:#29352b;color:white}button{cursor:pointer}button:disabled{opacity:.5;cursor:default}button.primary{background:#1ed760;color:#071508;border-color:#1ed760;font-weight:700}progress{width:100%;height:18px;accent-color:#1ed760}.controls{display:flex;gap:8px;flex-wrap:wrap}#time{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700}#log{white-space:pre-wrap;font:13px monospace;max-height:230px;overflow:auto;background:#101310;padding:12px;border-radius:8px}small{color:#b5c0b5}.tag{color:#1ed760;font-weight:600}
+</style>
+</head>
+<body><main><h1>TRIMIFY / Playback Lab</h1><p>Offline simulation · No Spotify connection or audio</p>
+<section><h2>Test setup</h2><label>Playback context <select id="context"><option value="gym">Gym playlist</option><option value="travel">Travel playlist</option><option value="none">No playlist context</option></select></label><label><input id="enabled" type="checkbox" checked> Smart Trim enabled</label><p>Example Song (3:00): global trim 0:30–1:30; gym trim 1:00–2:00. Second Song (1:30): no trim.</p><p><small>Changing context restarts the simulated queue. The checkbox applies to the next engine step.</small></p></section>
+<section><div class="tag" id="scope">Ready</div><h2 id="title">Example Song</h2><div id="time">0:00 / 3:00</div><progress id="progress" max="180000" value="0"></progress><p id="status" role="status">Paused</p><div class="controls"><button class="primary" id="play">Play</button><button id="pause">Pause</button><button id="advance">+10 seconds</button><button id="next">Next song</button><button id="reset">Reset queue</button></div><p><small>Play advances one simulated second per real second. Use +10 seconds for faster testing while playing.</small></p></section>
+<section><h2>Engine events</h2><pre id="log">Ready.</pre></section></main>
+<script src="../src/core/trim-resolver.js"></script><script src="../src/core/playback-engine.js"></script><script src="../src/player/mock-player.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const storage={async getTrim(track,scope){if(track.trackId!=="a")return null;if(scope==="global")return {startMs:30000,endMs:90000};if(scope==="playlist"&&track.playlistId==="gym")return {startMs:60000,endMs:120000};return null;}};
+let player, engine, timerBusy=false;
+const format=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,"0")}`;
+function log(message){$("log").textContent=(message+"\n"+$("log").textContent).slice(0,6000);}
+async function render(){const state=player.getState();if(!state){$("title").textContent="Queue complete";$("time").textContent="—";$("scope").textContent="Finished";$("progress").value=0;$("status").textContent="Reset queue to try again.";return;}const t=state.track;$("title").textContent=t.title;$("time").textContent=`${format(state.positionMs)} / ${format(t.durationMs)}`;$("progress").max=t.durationMs;$("progress").value=state.positionMs;const trim=await Trimify.Resolver.resolve(t,{storage,enabled:engine.enabled});$("scope").textContent=trim?`${trim.scope.toUpperCase()} · ${format(trim.startMs)}–${format(trim.endMs)}`:"FULL SONG";$("status").textContent=state.paused?"Paused":"Playing (simulated)";}
+function reset(){const playlistId=$("context").value==="none"?null:$("context").value;player=new Trimify.MockPlayer([{trackId:"a",title:"Example Song",playlistId,durationMs:180000},{trackId:"b",title:"Second Song",playlistId,durationMs:90000}]);engine=new Trimify.PlaybackEngine({player,storage,enabled:$("enabled").checked});$("log").textContent="Queue reset.";}
+async function process(ms=0){const result=await engine.step();if(result==="seek")log(`Engine seek → ${format(player.positionMs)}`);if(result==="next")log("Engine → next song");if(ms){const before=player.getState()?.instanceId;player.tick(ms);if(before!==player.getState()?.instanceId)log("Natural track transition");const next=await engine.step();if(next==="seek")log(`Engine seek → ${format(player.positionMs)}`);if(next==="next")log("Engine → next song");}await render();}
+async function run(fn){if(timerBusy)return;timerBusy=true;try{await fn();}catch(e){player.pause();log(`ERROR: ${e.message}`);$("status").textContent="Simulation stopped after an error.";}finally{timerBusy=false;}}
+$("play").onclick=()=>run(async()=>{player.play();await process();});$("pause").onclick=()=>run(async()=>{player.pause();await render();});$("advance").onclick=()=>run(()=>process(10000));$("next").onclick=()=>run(async()=>{player.next();log("Manual next song");await process();});$("reset").onclick=()=>run(async()=>{reset();await render();});$("context").onchange=()=>run(async()=>{reset();await render();});$("enabled").onchange=()=>run(async()=>{engine.setEnabled($("enabled").checked);await process();});reset();render();setInterval(()=>{if(!player.paused)run(()=>process(1000));},1000);
+</script></body></html>

@@ -1,0 +1,31 @@
+"use strict";
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {AutoTrimController,key,runtimeKey}=require('../src/core/auto-trim-controller.js');
+require('../src/core/trim-resolver.js');
+const area=(values={})=>({values,async get(k){return {[k]:values[k]};},async set(o){Object.assign(values,o);},async remove(k){delete values[k];}});
+function setup(){
+ let now=10000,connected=true;
+ const local=area({[key]:true}),session=area(),calls=[];
+ const state={active:true,type:'track',trackId:'a',playlistId:'p',context:'spotify:playlist:p',deviceId:'d',device:'Web Player (Chrome)',durationMs:180000,progressMs:0,playing:true};
+ const trims={playlist:{startMs:60000,endMs:120000},global:{startMs:30000,endMs:90000}};
+ const storage={async getTrim(t,scope){return t.trackId==='a'?trims[scope]:null;}};
+ const player={async getState(){calls.push('get');return {...state};},async command(action,args,guard){if(!await guard({...state}))return {accepted:false};calls.push(action);if(action==='seek')state.progressMs=args.positionMs;return {accepted:true};}};
+ const options={player,auth:{status:async()=>({connected})},local,session,storage,resolver:Trimify.Resolver,clock:()=>now};
+ let c=new AutoTrimController(options);
+ return {state,trims,calls,local,session,player,storage,options,step:(args={audible:true})=>c.step(args),advance(ms=2500){now+=ms;},restart(){c=new AutoTrimController(options);},disconnect(){connected=false;}};
+}
+test('off by default, no playback request',async()=>{const f=setup();delete f.local.values[key];assert.equal((await f.step()).status,'off');assert.deepEqual(f.calls,[]);});
+test('requires authentication and audible Spotify tab',async()=>{const f=setup();assert.equal((await f.step({audible:false})).status,'waiting');f.disconnect();assert.equal((await f.step()).status,'connect');assert.deepEqual(f.calls,[]);});
+test('playlist-specific seek and next happen automatically',async()=>{const f=setup();assert.equal((await f.step()).status,'seeking');assert.equal(f.state.progressMs,60000);f.advance();f.state.progressMs=120000;assert.equal((await f.step()).status,'advancing');assert.deepEqual(f.calls,['get','seek','get','next']);});
+test('global fallback uses real playback context',async()=>{const f=setup();f.state.playlistId=null;f.state.context=null;await f.step();assert.equal(f.state.progressMs,30000);f.advance();f.state.progressMs=90000;await f.step();assert.equal(f.calls.at(-1),'next');});
+test('untrimmed songs and full end play naturally',async()=>{const f=setup();f.state.trackId='b';assert.equal((await f.step()).status,'full');f.advance();f.state.trackId='a';f.trims.playlist={startMs:0,endMs:180000};f.state.progressMs=180000;await f.step();assert.deepEqual(f.calls,['get','get']);});
+test('paused or non-web player gets no command',async()=>{const f=setup();f.state.playing=false;assert.equal((await f.step()).status,'paused');f.advance();f.state.playing=true;f.state.device='Phone';assert.equal((await f.step()).status,'waiting');assert.deepEqual(f.calls,['get','get']);});
+test('multiple ticks and restarted worker cannot duplicate commands',async()=>{const f=setup();await Promise.all([f.step(),f.step(),f.step()]);f.advance();f.state.progressMs=120000;await f.step();f.restart();f.advance();await f.step();assert.equal(f.calls.filter(x=>x==='next').length,1);assert.equal(f.calls.filter(x=>x==='seek').length,1);});
+test('same song after observed advance can seek again',async()=>{const f=setup();await f.step();f.advance();f.state.progressMs=120000;await f.step();f.advance();f.state.progressMs=0;await f.step();assert.equal(f.calls.filter(x=>x==='seek').length,2);});
+test('manual backward seek within current occurrence is not undone',async()=>{const f=setup();await f.step();f.advance();f.state.progressMs=10000;await f.step();assert.equal(f.calls.filter(x=>x==='seek').length,1);});
+test('changed track during storage read cancels command',async()=>{const f=setup();const get=f.storage.getTrim;f.storage.getTrim=async(...args)=>{const result=await get(...args);f.state.trackId='b';return result;};await f.step();assert.deepEqual(f.calls,['get']);});
+test('turning off or losing audible tab cancels pending command',async()=>{const f=setup();await f.step({audible:true,canControl:async()=>false});assert.deepEqual(f.calls,['get']);f.advance();await f.step({audible:true,canControl:async()=>{await f.local.set({[key]:false});return true;}});assert.deepEqual(f.calls,['get','get']);});
+test('API read failure waits before retry',async()=>{const f=setup();f.player.getState=async()=>{f.calls.push('error');throw Error('429');};assert.equal((await f.step()).status,'api-wait');f.advance();await f.step();assert.deepEqual(f.calls,['error']);});
+test('ambiguous command error stops automation',async()=>{const f=setup();f.player.command=async()=>{f.calls.push('attempt');throw Error('Network failed');};assert.equal((await f.step()).status,'command-stopped');assert.equal(f.local.values[key],false);f.advance();await f.step();assert.deepEqual(f.calls,['get','attempt']);});
+test('disallowed skip never sends a command',async()=>{const f=setup();f.state.progressMs=120000;f.state.disallowed={skipping_next:true};assert.equal((await f.step()).status,'restricted');assert.deepEqual(f.calls,['get']);});
+test('guard checks latest trim if storage changes',async()=>{const f=setup();const command=f.player.command;f.player.command=async(...args)=>{f.trims.playlist={startMs:70000,endMs:100000};return command(...args);};await f.step();assert.deepEqual(f.calls,['get']);});

@@ -1,0 +1,28 @@
+"use strict";
+const {test}=require('node:test'), assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const U=require('../src/core/trim-editor-utils.js');
+test('parses precise timestamps',()=>{assert.equal(U.parse('1:05'),65);assert.equal(U.parse('0:00'),0);assert.equal(U.parse(' 12:59 '),779);});
+test('rejects malformed timestamps',()=>{for(const x of ['1:60','1:5','-1:00','1.5','',null,'999999999999999999:00'])assert.equal(U.parse(x),null);});
+test('formats seconds',()=>assert.equal(U.format(125),'2:05'));
+test('validates bounds',()=>{assert.equal(U.valid(0,180,180),true);for(const [a,b,d] of [[0,0,180],[90,80,180],[-1,60,180],[0,181,180],[0,1,0],[0,2.5,180],[null,2,180]])assert.equal(U.valid(a,b,d),false);});
+test('start handle clamps before end',()=>assert.deepEqual(U.move(0,90,180,'start',100),[89,90]));
+test('end handle clamps after start',()=>assert.deepEqual(U.move(60,90,180,'end',30),[60,61]));
+test('clamps to original duration',()=>{assert.deepEqual(U.move(60,90,180,'end',999),[60,180]);assert.deepEqual(U.move(60,90,180,'start',-3),[0,90]);});
+test('statistics',()=>assert.deepEqual(U.stats(30,120,180),{original:180,selected:90,excluded:90,reduction:50}));
+test('start preview respects existing seek adapter',()=>{assert.equal(U.preview(0,90,180,'start'),1);assert.equal(U.preview(30,90,180,'start'),30000);});
+test('end preview seeks five seconds before boundary without leaving segment',()=>{assert.equal(U.preview(30,90,180,'end'),85000);assert.equal(U.preview(88,90,180,'end'),88000);});
+const worker=fs.readFileSync(path.join(__dirname,'../src/background/service-worker.js'),'utf8');
+const sender={id:'extension',url:'https://open.spotify.com/playlist/abc',frameId:0,tab:{id:1}};
+const popup={id:'extension',url:'chrome-extension://extension/src/popup/popup.html'};
+const state={active:true,type:'track',trackId:'abc',deviceId:'dev',device:'Web Player (Chrome)',durationMs:180000,restricted:false};
+function fixture(s=state){let listener;const calls=[];const ctx=vm.createContext({URL,importScripts:()=>{},chrome:{runtime:{id:'extension',getURL:p=>'chrome-extension://extension/'+p,onMessage:{addListener:fn=>listener=fn}}},TrimifyAuth:{status:async()=>({connected:true})},TrimifySpotifyPlayer:{getState:async()=>{calls.push('state');return s;},command:async(action,args)=>{calls.push({action,args});return {accepted:true};}}});vm.runInContext(worker,ctx);return {calls,send:(message,from=sender)=>new Promise(resolve=>{if(!listener(message,from,resolve))resolve(null);})};}
+const msg=(args={trackId:'abc',positionMs:30000})=>({action:'studio-preview',args});
+test('preview only sends seek to verified device',async()=>{const f=fixture();assert.equal((await f.send(msg())).ok,true);assert.equal(f.calls.length,2);assert.equal(f.calls[1].action,'seek');assert.equal(f.calls[1].args.deviceId,'dev');assert.equal(f.calls[1].args.positionMs,30000);});
+test('rejects mismatched track without command',async()=>{const f=fixture();assert.equal((await f.send(msg({trackId:'other',positionMs:1000}))).ok,false);assert.equal(f.calls.length,1);});
+test('rejects restricted or non-web player',async()=>{for(const s of [{...state,restricted:true},{...state,device:'Phone'}]){const f=fixture(s);assert.equal((await f.send(msg())).ok,false);assert.equal(f.calls.length,1);}});
+test('rejects timestamp outside song',async()=>{const f=fixture();assert.equal((await f.send(msg({trackId:'abc',positionMs:180000}))).ok,false);assert.equal(f.calls.length,1);});
+test('rejects malformed request before API calls',async()=>{const f=fixture();for(const args of [{trackId:'abc',positionMs:0},{trackId:'abc',positionMs:1.2},{trackId:'a/b',positionMs:1000}])assert.equal((await f.send(msg(args))).ok,false);assert.equal(f.calls.length,0);});
+test('rejects foreign origin, subframe and foreign extension',async()=>{const f=fixture();for(const from of [{...sender,url:'https://example.com'},{...sender,frameId:2},{...sender,id:'other'}])assert.equal(await f.send(msg(),from),null);assert.equal(f.calls.length,0);});
+test('content script cannot invoke other playback or auth commands',async()=>{const f=fixture();for(const action of ['seek','next','connect','disconnect','status','playback'])assert.equal(await f.send({action}),null);assert.equal(f.calls.length,0);});
+test('existing popup can still use manual commands and auth status',async()=>{const f=fixture();assert.equal((await f.send({action:'status'},popup)).data.connected,true);assert.equal((await f.send({action:'pause',args:{}},popup)).ok,true);assert.equal(f.calls[0].action,'pause');});

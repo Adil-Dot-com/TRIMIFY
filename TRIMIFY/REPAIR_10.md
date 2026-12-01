@@ -1,0 +1,1 @@
+Phase 10 combined update and hotfix. Extract all files directly into F:\TRIMIFY, merging src and tests, replacing matching files. Do not uninstall the existing extension. Reload it in chrome://extensions/ and verify version 0.0.10.1. Close old Spotify tabs and reopen. This is a patch, not a full extension. Existing Phase 09 files are required.

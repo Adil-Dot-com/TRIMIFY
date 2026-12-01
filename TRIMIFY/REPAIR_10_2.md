@@ -1,0 +1,3 @@
+# Trimify 0.0.10.2 — editor loading repair
+Merge the package into F:\TRIMIFY, preserving all earlier files. Reload the existing extension (do not uninstall), close all Spotify tabs and reopen Spotify. Check the version on chrome://extensions and the build logs in the Spotify console. This package retains the normal utility module and includes an embedded fallback in the editor for older manifests. No storage migration or new permissions. The fallback is not a substitute for updating the manifest, which also registers Studio styling and preview support.
+Run `node --test tests/*.test.js` from the project. The new loading tests exercise manifest order and isolated-world-style JS loading without CommonJS. Live Spotify playback is not tested by these tests.

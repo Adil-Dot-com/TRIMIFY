@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Trimify</title><link rel="stylesheet" href="popup.css"><link rel="stylesheet" href="brand.css"></head>
+<body class="tf-popup">
+<header><div class="tf-lockup"><img class="tf-logo" src="../../assets/icons/icon48.png" alt="" width="32" height="32"><span>TRIMIFY<small>Your favorite moments.</small></span></div><small class="tf-version">v0.0.12</small></header>
+<p id="status" role="status">Checking connection…</p>
+<button id="connect" class="primary" disabled>Connect Spotify</button>
+<div id="account" class="row" hidden><button id="refresh">Refresh playback</button><button id="disconnect">Disconnect</button></div>
+<div class="smart-panel"><div class="tf-kicker">LISTENING PREFERENCES</div>
+  <label class="smart-label"><input type="checkbox" id="smartEnabled" disabled> Smart Trim (simulation)</label>
+  <small id="smartStatus">Loading preference…</small>
+  <button id="openLab" disabled>Open Playback Lab</button>
+  <a id="openLibrary" class="library-link" href="trim-library.html" target="_blank" rel="noopener noreferrer">Manage saved trims</a>
+</div>
+<section id="playback" hidden>
+  <h1 id="title"></h1><p id="artist" class="muted"></p>
+  <p class="muted" id="device"></p>
+  <progress id="progress" max="1" value="0" aria-label="Playback snapshot"></progress>
+  <div class="row timing"><span id="position"></span><span id="playing"></span></div>
+  <div class="row controls"><button id="previous" aria-label="Previous song">⏮</button><button id="toggle" class="primary">Play</button><button id="next" aria-label="Next song">⏭</button></div>
+  <label for="seekSeconds">Seek to (seconds)</label>
+  <div class="row seek"><input id="seekSeconds" type="number" min="1" step="1" value="1"><button id="seek">Go</button></div>
+  <div class="trim"><small>Saved trim · preference only</small><strong id="trimValue">None</strong><small id="trimScope"></small><small id="trimPlan"></small></div>
+  <details><summary>Playback details</summary><dl><dt>Track ID</dt><dd id="track"></dd><dt>Playlist ID</dt><dd id="playlist"></dd></dl></details>
+</section>
+<footer><strong>Manual playback controls</strong><br>Use Auto Trim in Spotify to enable automatic playback. The Playback Lab setting is separate. Reconnect after browser restart or extension reload.</footer>
+<script src="../storage/storage-manager.js"></script><script src="../core/trim-resolver.js"></script><script src="../core/smart-trim.js"></script><script src="popup.js"></script>
+</body></html>

@@ -1,0 +1,16 @@
+/* Phase 11: scoped appearance only; retain original modal positioning and sliders. */
+dialog.trimify-studio[open]{background:#151e18;color:#f4f8f5;border-color:#405246;border-radius:18px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;scrollbar-color:#506057 #151e18}
+.trimify-studio .trimify-header{padding-bottom:12px;border-bottom:1px solid #35423a;letter-spacing:1.5px}
+.trimify-studio h2{font-size:24px;line-height:1.2;margin:16px 0 6px;color:#f4f8f5}
+.trimify-studio .trimify-original-duration,.trimify-studio .ts-help,.trimify-studio .ts-axis,.trimify-studio .ts-reduction{color:#b1c0b6}
+.trimify-studio .trimify-scope,.trimify-studio .ts-inputs input{background:#101a14;border-color:#506057;color:#f4f8f5}
+.trimify-studio .ts-stats div{background:#101a14;border:1px solid #35423a;color:#b1c0b6;border-radius:10px}
+.trimify-studio .ts-stats strong{font-size:21px}.trimify-studio .ts-stats .ts-kept{color:#1ed760}
+.trimify-studio .ts-rail{background:#405046}.trimify-studio .trimify-save:not(:disabled):hover{background:#5ee98d}
+.trimify-studio .trimify-close{min-width:32px;min-height:32px}.trimify-studio .trimify-delete{color:#c3cec6}
+.trimify-studio button:focus-visible,.trimify-studio select:focus-visible,.trimify-studio .ts-inputs input:focus-visible{outline:2px solid #91f6ae;outline-offset:3px}
+.trimify-studio .ts-inputs input[aria-invalid=true]{border-color:#ff9a9a}
+.trimify-studio .trimify-status{color:#d5e5d9}.trimify-studio .trimify-fields:disabled{opacity:.65}
+@media(prefers-reduced-motion:reduce){.trimify-button,.trimify-studio *{transition:none!important;animation:none!important}}
+@media(max-width:420px){.trimify-studio{padding:15px}.trimify-studio .ts-stats div{padding:7px;font-size:11px}.trimify-studio .ts-stats strong{font-size:18px}}
+.trimify-studio .trimify-fields{border:0;margin:0;padding:0;min-width:0}

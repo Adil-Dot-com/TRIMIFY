@@ -1,0 +1,23 @@
+"use strict";
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../src/player/spotify-player.js'),'utf8');
+const state={item:{id:'t',type:'track',name:'Test',duration_ms:180000,artists:[{name:'Artist'}]},context:{uri:'spotify:playlist:p'},device:{id:'d',name:'Web Player'},progress_ms:15000,is_playing:true,actions:{disallows:{}}};
+const args={trackId:'t',deviceId:'d'};
+function fixture(replies){const calls=[],store={},tokens=[];const context=vm.createContext({URL,Date,TrimifyAuth:{accessToken:async(force)=>{tokens.push(Boolean(force));return 'mock';}},chrome:{storage:{session:{get:async(k)=>({[k]:store[k]}),set:async(obj)=>Object.assign(store,obj)}}},fetch:async(url,options)=>{calls.push({url,method:options.method});const r=replies.shift();if(!r)throw new Error('Unexpected request');if(r instanceof Error)throw r;return {status:r.status||200,ok:(r.status||200)<300,headers:{get:()=>r.retry??null},json:async()=>r.data};}});vm.runInContext(source,context);return {api:context.TrimifySpotifyPlayer,calls,tokens};}
+const snapshot=(data=state)=>({data});const success={status:204};
+test('maps track, context and device',async()=>{const {api}=fixture([snapshot()]);const s=await api.getState();assert.equal(s.trackId,'t');assert.equal(s.playlistId,'p');assert.equal(s.deviceId,'d');});
+test('no playback returns inactive',async()=>{const {api}=fixture([success]);assert.equal((await api.getState()).active,false);});
+for(const [action,method,endpoint] of [['seek','PUT','seek'],['next','POST','next'],['previous','POST','previous'],['pause','PUT','pause'],['resume','PUT','play']])test(`${action} targets verified device`,async()=>{const {api,calls}=fixture([snapshot({...state,is_playing:action!=='resume'}),success]);assert.equal((await api.command(action,{...args,positionMs:30000})).accepted,true);const u=new URL(calls[1].url);assert.equal(calls[1].method,method);assert.equal(u.pathname,`/v1/me/player/${endpoint}`);assert.equal(u.searchParams.get('device_id'),'d');if(action==='seek')assert.equal(u.searchParams.get('position_ms'),'30000');});
+test('rejects stale track',async()=>{const {api,calls}=fixture([snapshot()]);await assert.rejects(api.command('next',{...args,trackId:'changed'}),/changed/);assert.equal(calls.length,1);});
+test('rejects stale device',async()=>{const {api,calls}=fixture([snapshot()]);await assert.rejects(api.command('next',{...args,deviceId:'other'}),/changed/);assert.equal(calls.length,1);});
+test('rejects restricted device',async()=>{const {api,calls}=fixture([snapshot({...state,device:{...state.device,is_restricted:true}})]);await assert.rejects(api.command('next',args),/No controllable/);assert.equal(calls.length,1);});
+test('respects disallowed actions',async()=>{const {api,calls}=fixture([snapshot({...state,actions:{disallows:{skipping_next:true}}})]);await assert.rejects(api.command('next',args),/does not allow/);assert.equal(calls.length,1);});
+for(const positionMs of [0,-1,180000,NaN,1.5])test(`rejects invalid seek ${positionMs}`,async()=>{const {api,calls}=fixture([snapshot()]);await assert.rejects(api.command('seek',{...args,positionMs}),/timestamp/);assert.equal(calls.length,1);});
+test('rate limit blocks subsequent requests',async()=>{const {api,calls}=fixture([{status:429,retry:'5'}]);await assert.rejects(api.getState(),/5 seconds/);await assert.rejects(api.getState(),/rate limit/);assert.equal(calls.length,1);});
+test('refreshes token once after 401',async()=>{const {api,tokens}=fixture([{status:401},snapshot()]);assert.equal((await api.getState()).active,true);assert.deepEqual(tokens,[false,true]);});
+test('no retry on ambiguous network failure',async()=>{const {api,calls}=fixture([snapshot(),new Error('Network failed')]);await assert.rejects(api.command('next',args),/Network/);assert.equal(calls.length,2);});
+test('pause already paused is no-op',async()=>{const {api,calls}=fixture([snapshot({...state,is_playing:false})]);assert.equal((await api.command('pause',args)).accepted,false);assert.equal(calls.length,1);});
+test('automatic guard can cancel an outdated track before sending command',async()=>{const {api,calls}=fixture([snapshot()]);const r=await api.command('next',{trackId:'changed',deviceId:'d'},async()=>false);assert.equal(r.accepted,false);assert.equal(calls.length,1);});
+test('internal automatic guard receives the fresh playback snapshot',async()=>{const {api,calls}=fixture([snapshot(),success]);const r=await api.command('seek',{...args,positionMs:30000},async s=>s.progressMs===15000&&s.playlistId==='p');assert.equal(r.accepted,true);assert.equal(calls.length,2);});

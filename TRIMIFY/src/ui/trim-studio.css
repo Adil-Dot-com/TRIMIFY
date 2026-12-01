@@ -1,0 +1,40 @@
+/* Studio-specific styles, loaded after existing Trimify styles. */
+.trimify-studio{width:min(500px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:22px;box-sizing:border-box;overscroll-behavior:contain}
+.trimify-studio .trimify-original-duration{margin-bottom:14px}
+.trimify-studio .ts-help{font-size:12px;line-height:1.45;color:#b3b3b3;margin:8px 0 12px}
+.trimify-studio .ts-timeline{position:relative;height:42px;margin:12px 11px 0}
+.trimify-studio .ts-rail{position:absolute;inset:16px 0 auto;height:10px;background:#4b4b4b;border-radius:6px;overflow:hidden}
+.trimify-studio .ts-selected{position:absolute;height:100%;background:#1ed760}
+.trimify-studio input.ts-handle{appearance:none;-webkit-appearance:none;position:absolute;left:-11px;top:0;width:calc(100% + 22px);height:42px;margin:0;padding:0;background:transparent;pointer-events:none;outline-offset:2px}
+.trimify-studio input.ts-handle::-webkit-slider-runnable-track{height:10px;background:transparent}
+.trimify-studio input.ts-handle::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-6px;background:#fff;border:3px solid #1ed760;border-radius:50%;pointer-events:auto;cursor:ew-resize;box-shadow:0 2px 5px #0008}
+.trimify-studio input.ts-handle:focus-visible{outline:2px solid #fff;z-index:3}
+.trimify-studio .ts-start{z-index:1}.trimify-studio .ts-end{z-index:2}
+.trimify-studio .ts-axis{display:flex;justify-content:space-between;color:#b3b3b3;font-size:12px;margin:0 11px 12px}
+.trimify-studio .ts-inputs,.trimify-studio .ts-preview{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trimify-studio .ts-inputs label{font-size:13px;display:block;min-width:0}
+.trimify-studio .ts-inputs input{display:block;width:100%;box-sizing:border-box;padding:10px;margin-top:6px;border:1px solid #555;border-radius:8px;background:#252525;color:white;font:inherit;font-variant-numeric:tabular-nums}
+.trimify-studio .ts-inputs input[aria-invalid=true]{border-color:#ff9a9a}
+.trimify-studio .ts-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}
+.trimify-studio .ts-stats div{background:#252525;border-radius:8px;padding:10px;font-size:12px;color:#b3b3b3}
+.trimify-studio .ts-stats strong{display:block;font-size:22px;margin-top:6px;color:#fff;font-variant-numeric:tabular-nums}
+.trimify-studio .ts-stats .ts-kept{color:#1ed760}
+.trimify-studio .ts-reduction{color:#b3b3b3;font-size:12px;margin:0 0 16px}
+.trimify-studio .ts-preview button{background:transparent;border:1px solid #727272;color:white;padding:10px 8px;border-radius:24px;cursor:pointer;font-weight:600}
+.trimify-studio .ts-preview button:hover{border-color:#1ed760;color:#1ed760}
+.trimify-studio button:disabled{opacity:.5;cursor:not-allowed}
+.trimify-studio .trimify-actions{margin-top:16px}
+.trimify-studio .trimify-header{display:flex;align-items:center;justify-content:space-between;color:#1ed760;font-size:15px;font-weight:700;letter-spacing:1.4px}
+.trimify-studio .trimify-close{border:0;background:transparent;color:#b3b3b3;cursor:pointer;font-size:28px;line-height:1}
+.trimify-studio .trimify-scope{display:block;width:100%;box-sizing:border-box;margin-top:8px;padding:10px;background:#282828;color:white;border:1px solid #555;border-radius:8px}
+.trimify-studio .trimify-actions{display:flex;gap:12px}
+.trimify-studio .trimify-actions button{flex:1;padding:12px;border-radius:24px;font-weight:700;cursor:pointer}
+.trimify-studio .trimify-reset{background:transparent;border:1px solid #727272;color:white}
+.trimify-studio .trimify-save{background:#1ed760;border:0;color:#000}
+.trimify-studio .trimify-delete{display:block;margin:16px auto 0;padding:4px;border:0;background:transparent;color:#b3b3b3;text-decoration:underline;cursor:pointer}
+.trimify-studio .trimify-status{font-size:13px;color:#d0d0d0;line-height:1.4;text-align:center;margin:12px 0 0}
+
+/* Protect the modal against host page layout styles. */
+dialog.trimify-studio[open]{display:block!important;position:fixed!important;inset:0!important;margin:auto!important;height:fit-content;max-height:calc(100vh - 32px);overflow:auto;visibility:visible!important;opacity:1!important;background:#181818;color:#fff;border:1px solid #383838;border-radius:16px;box-shadow:0 20px 80px #0009;pointer-events:auto}
+dialog.trimify-studio:not([open]){display:none!important}
+dialog.trimify-studio::backdrop{background:rgba(0,0,0,.75)}

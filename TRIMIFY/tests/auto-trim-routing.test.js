@@ -1,0 +1,7 @@
+"use strict";
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+const worker=fs.readFileSync(path.join(__dirname,'../src/background/service-worker.js'),'utf8');
+function fixture(){let listener;const calls=[];const ctx=vm.createContext({URL,importScripts:()=>{},chrome:{runtime:{id:'ext',getURL:p=>'chrome-extension://ext/'+p,onMessage:{addListener:f=>listener=f}},storage:{local:{},session:{}},tabs:{get:async()=>({audible:true})}},TrimifyAutoTrim:{AutoTrimController:class{async step(o){calls.push(o.audible);return {status:'seeking'};}},key:'live'},Trimify:{Storage:{},Resolver:{}},TrimifyAuth:{},TrimifySpotifyPlayer:{}});vm.runInContext(worker,ctx);return {calls,send:(message,sender)=>new Promise(resolve=>{if(!listener(message,sender,resolve))resolve(null);})};}
+const valid={id:'ext',url:'https://open.spotify.com/playlist/a',frameId:0,tab:{id:10}};
+test('top-frame Spotify heartbeat reaches controller without page supplied timestamps',async()=>{const f=fixture();const r=await f.send({action:'auto-trim-tick',args:{positionMs:12345}},valid);assert.equal(r.data.status,'seeking');assert.deepEqual(f.calls,[true]);});
+test('foreign and subframe heartbeats are denied',async()=>{const f=fixture();for(const sender of [{...valid,url:'https://example.com'},{...valid,frameId:1},{...valid,id:'other'}])assert.equal(await f.send({action:'auto-trim-tick'},sender),null);assert.deepEqual(f.calls,[]);});

@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saved trims | Trimify</title><link rel="stylesheet" href="trim-library.css"><link rel="stylesheet" href="brand.css"></head>
+<body class="tf-trim-library"><main>
+<header><div class="brand tf-lockup"><img class="tf-logo" src="../../assets/icons/icon48.png" alt="" width="32" height="32"><strong>TRIMIFY</strong><span class="tf-version">v0.0.12</span></div><h1>Your saved trims</h1><p>Manage your favorite song segments, across playlists or everywhere.</p></header>
+<section class="metrics" aria-label="Saved trim counts"><div><small>Total trims</small><strong id="total">—</strong></div><div><small>Global</small><strong id="globalCount">—</strong></div><div><small>Playlist-specific</small><strong id="playlistCount">—</strong></div></section>
+<section class="tools" aria-label="Filter saved trims"><label>Search<input type="search" id="search" placeholder="Song name, track ID or playlist ID"></label><label>Scope<select id="scope"><option value="all">All trims</option><option value="global">Global</option><option value="playlist">Playlist-specific</option></select></label><button id="refresh" type="button">Refresh</button></section>
+<p id="status" role="status" aria-live="polite">Loading saved trims…</p>
+<section id="records" aria-label="Saved trims"></section>
+<footer>Saved locally in this Chrome profile. A valid playlist-specific trim overrides a global trim. Open the song or playlist to edit timestamps using its scissors button. Indicators show saved preferences, not active playback. Automatic live trimming is not enabled.</footer>
+</main><script src="../core/trim-library.js"></script><script src="trim-library.js"></script></body></html>
